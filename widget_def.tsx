@@ -608,7 +608,7 @@ export const widget = {
     return (ctx.state.games || []).some((g) => liveAt(g, ctx.now));
   },
 };
-export { zones, LOGO, order, watch, WEEKS, weekName, gameUrl };
+export { SITE, zones, LOGO, order, watch, WEEKS, weekName, gameUrl };
 
 
 // Browsed games appear first. Keep the active slate for returning to Auto.

@@ -25,7 +25,7 @@ import {
   DateLabel,
 } from "scripting";
 import { IMAGES, WANTED, Chart } from "./dsl";
-import { featured, choices, order, watch, LOGO, zones } from "./widget_def";
+import { SITE, featured, choices, order, watch, LOGO, zones } from "./widget_def";
 const white = "#FFFFFF",
   gray = "#BEBEBE",
   gold = nfl ? "#FFB000" : "#FFD447",
@@ -182,7 +182,8 @@ export function draw(ctx, intent, lock) {
             : date(x.start, { weekday: "short" }) + " ") + clock(x.start);
   const versus = nfl ? " at " : " vs ";
   if (lock) {
-    if (!g) return <Text>{nfl ? "No NFL games" : "No bowl games"}</Text>;
+    // Lock Screen sizes take one address for the whole widget: a tap opens the main page.
+    if (!g) return <Text widgetURL={SITE}>{nfl ? "No NFL games" : "No bowl games"}</Text>;
     const score = pre
       ? g.a.abbr + versus + g.h.abbr
       : g.a.abbr + " " + g.a.score + "  " + g.h.abbr + " " + g.h.score;
@@ -193,7 +194,7 @@ export function draw(ctx, intent, lock) {
     );
     if (lock === "inline")
       return (
-        <Text>
+        <Text widgetURL={SITE}>
           {score +
             " " +
             (pre ? clock(g.start) : live ? g.clock.split(" ")[0] : "F")}
@@ -201,14 +202,14 @@ export function draw(ctx, intent, lock) {
       );
     if (lock === "circular")
       return (
-        <VStack spacing={0}>
+        <VStack spacing={0} widgetURL={SITE}>
           {label(g.a.abbr + " " + (pre ? "" : g.a.score))}
           {label(g.h.abbr + " " + (pre ? "" : g.h.score))}
           {label(pre ? clock(g.start) : g.clock)}
         </VStack>
       );
     return (
-      <VStack alignment="leading" spacing={0}>
+      <VStack alignment="leading" spacing={0} widgetURL={SITE}>
         {label(score)}
         {label(when(g))}
         {label(nfl ? g.down || g.tv || "NFL" : g.bowl)}
