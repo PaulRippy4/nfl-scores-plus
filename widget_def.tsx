@@ -380,6 +380,12 @@ export function featuredFirst(ranked) {
   if (!top || top === ranked[0]) return ranked;
   return [top, ...ranked.filter(g => g.id !== top.id)];
 }
+// Back to the current week and its automatic main game.
+const toDefault = (s) => {
+  s.feature = s.extraGame = s.sel = s.wk = s.gridGame = null;
+  s.auto = false;
+  s.pickedAt = 0;
+};
 const order = (list, now) => featuredFirst(weeklyOrder(list, now));
 const liveAt = (g, now) =>
   g.state === "in" ||
@@ -443,6 +449,8 @@ export const widget = {
     // The main live game: its win chance over time (away side, 0-1), from the site's history route.
 
     const state = ctx.state;
+    // A main game chosen by a week pick (not by tapping it) goes back to the default 10 minutes after the pick.
+    if (state.auto && Date.now() - (state.pickedAt || 0) >= 600000) toDefault(state);
     const current = games.find(x=>x.id===state.feature);
     let browsed = null;
     let extra = null;
@@ -452,7 +460,8 @@ export const widget = {
         const tmp = {...state, week, teams, personal:!!mineP.length || !!code, wk:null};
         await widget.actions.week({...ctx,state:tmp}, {to:old.week});
         if (state.sel === old.week) browsed = tmp.wk;
-        extra = tmp.wk?.find(x=>x.id===state.feature) || null;
+        extra = (state.auto ? featuredFirst(tmp.wk || [])[0] : tmp.wk?.find(x=>x.id===state.feature)) || null;
+        if (state.auto && extra) state.feature = extra.id;
       }
     }
     state.extraGame = extra;
@@ -525,6 +534,8 @@ export const widget = {
       const s = ctx.state;
       const selected = choices(s).find(x => x.id === args.id);
       if (args.id && !selected) return;
+      if (!selected) toDefault(s);
+      s.auto = false;
       s.feature = selected?.id || null;
       s.extraGame = selected && !s.games.some(x=>x.id===selected.id) ? selected : null;
 
@@ -557,12 +568,12 @@ export const widget = {
       const s = ctx.state,
         to = args?.to;
       if (!WEEKS.includes(to)) return;
-      s.pickedAt = Date.now();
-      s.page = {};
       s.pick = false;
       if (to === s.week) {
-        s.sel = null;
-        s.wk = null;
+        toDefault(s);
+        s.page = {};
+        // The default main game may be live without its win chance yet.
+        if (order(s.games || [], ctx.now)[0]?.state === "in") await widget.load(ctx);
         return;
       }
       const r = await fetch(SITE + "/api/scores?key=" + to);
@@ -576,6 +587,9 @@ export const widget = {
       const data = await r.json();
       if (!Array.isArray(data?.events))
         throw new Error("NFL scores: no events list");
+      s.pickedAt = Date.now();
+      s.page = {};
+      s.gridGame = null;
       s.sel = to;
       s.wk = weeklyOrder(
         data.events
@@ -583,6 +597,11 @@ export const widget = {
           .filter((g) => g.id && !isNaN(g.start)),
         ctx.now,
       ).slice(0, 16);
+      // The picked week's top game becomes the main game: live, then upcoming, then finals, alert teams (favorite first) ahead in each.
+      const top = featuredFirst(s.wk)[0] || null;
+      s.feature = top?.id || null;
+      s.extraGame = top;
+      s.auto = !!top;
     },
   },
   relevantNow(ctx) {
