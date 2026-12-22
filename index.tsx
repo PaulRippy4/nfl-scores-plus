@@ -10,7 +10,9 @@ async function main() {
   // The last widget draws (newest first): when, which size, placeholder or not, data time, and what it showed.
   console.log("--- draws ---")
   for (const x of Storage.get("nfl-plus:draws") || [])
-    console.log(new Date(x.at).toLocaleTimeString() + "  " + x.family + (x.busy ? "  loading" : "") + "  data " + (x.data ? new Date(x.data).toLocaleTimeString() : "-") + "  " + x.game)
+    console.log(new Date(x.at).toLocaleTimeString() + "  " + x.family + (x.busy ? "  loading" : "") + "  data " + (x.data ? new Date(x.data).toLocaleTimeString() : "-") + "  " + x.game + (x.err ? "  error: " + x.err : ""))
+  // Running the script in the app also updates every widget right away (iOS doesn't count these).
+  Widget.reloadAll()
   await Widget.preview({ family: "systemLarge" })
   Script.exit()
 }

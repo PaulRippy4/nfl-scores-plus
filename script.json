@@ -2,6 +2,6 @@
   "name": "NFL Scores Plus",
   "icon": "football.fill",
   "color": "blue",
-  "version": "5.11.18",
+  "version": "5.11.19",
   "description": "NFL scores from the NFL Scores site. Parameter (optional): your widget code from the site's Game Alerts panel, or team codes, favorite first, like DAL, PHI."
 }

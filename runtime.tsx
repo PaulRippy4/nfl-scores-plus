@@ -52,6 +52,17 @@ if (!globalThis.__plusFetch) {
   };
 }
 
+// When to ask iOS for the next update. iOS gives each widget only about 40 to 70 updates a day, so asking every
+// 5 minutes around the clock uses them up before the games start. Every 5 minutes is kept for live games (and a
+// game past its kickoff that isn't live yet); otherwise the next kickoff, or an hour, whichever comes first.
+export function nextLoad(state, now, liveMs) {
+  const games = [...(state.games || []), ...(state.other || state.wk || []), ...(state.extraGame ? [state.extraGame] : [])];
+  if (!games.length || games.some((g) => g.state === "in" || (g.state === "pre" && g.start <= now && now - g.start < 4 * 3600000)))
+    return now + liveMs;
+  const starts = games.filter((g) => g.state === "pre" && g.start > now).map((g) => g.start + 60000);
+  return Math.max(now + liveMs, Math.min(now + 3600000, ...starts));
+}
+
 export function makeRuntime(widget, KEY) {
   // The widget's own small store (last moneylines, last ball spot).
   globalThis.storage = {
@@ -223,18 +234,18 @@ export function makeRuntime(widget, KEY) {
           ),
         ),
       );
-    // Draw log (last 20): what each widget draw showed, to compare with the tap log.
+    // Draw log (last 40, Lock Screen too): what each widget draw showed, to compare with the tap log.
     try {
-      if (!lock) {
+      {
         const g = (ctx.state.games || [])[0];
         const log = Storage.get(KEY + ":draws") || [];
-        log.unshift({ at: Date.now(), family, busy: !!ctx.busy, data: ctx.state.at || 0, game: g ? g.a?.abbr + " " + g.a?.score + "-" + g.h?.score + " " + g.h?.abbr + " " + (g.clock || g.state || "") : "" });
-        Storage.set(KEY + ":draws", log.slice(0, 20));
+        log.unshift({ at: Date.now(), family: lock ? "lock " + lock : family, err: err ? err.slice(0, 80) : "", busy: !!ctx.busy, data: ctx.state.at || 0, game: g ? g.a?.abbr + " " + g.a?.score + "-" + g.h?.score + " " + g.h?.abbr + " " + (g.clock || g.state || "") : "" });
+        Storage.set(KEY + ":draws", log.slice(0, 40));
       }
     } catch (e) {}
     Widget.present(node, {
       policy: "after",
-      date: new Date(Date.now() + (ctx.busy ? BUSY_MS : widget.refreshMinutes * 60000)),
+      date: new Date(ctx.busy ? Date.now() + BUSY_MS : err ? Date.now() + widget.refreshMinutes * 60000 : nextLoad(ctx.state, Date.now(), widget.refreshMinutes * 60000)),
     });
   }
   return { act, show };
