@@ -1,0 +1,7 @@
+{
+  "name": "NFL Scores Plus",
+  "icon": "sportscourt.fill",
+  "color": "orange",
+  "version": "5.11.15",
+  "description": "NFL scores from the NFL Scores site. Parameter (optional): your widget code from the site's Game Alerts panel, or team codes, favorite first, like DAL, PHI."
+}
