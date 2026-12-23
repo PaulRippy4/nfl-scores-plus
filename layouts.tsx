@@ -23,6 +23,7 @@ import {
   Capsule,
   Spacer,
   DateLabel,
+  AccessoryWidgetBackground,
 } from "scripting";
 import { IMAGES, WANTED, Chart } from "./dsl";
 import { SITE, featured, choices, order, watch, LOGO, zones } from "./widget_def";
@@ -183,7 +184,23 @@ export function draw(ctx, intent, lock) {
   const versus = nfl ? " at " : " vs ";
   if (lock) {
     // Lock Screen sizes take one address for the whole widget: a tap opens the main page.
-    if (!g) return <Text widgetURL={SITE}>{nfl ? "No NFL games" : "No bowl games"}</Text>;
+    // The circle and the rectangle sit on iOS's own Lock Screen background; the line above the clock can't have one.
+    const platter = (node) => (
+      <ZStack
+        widgetURL={SITE}
+        frame={{ maxWidth: "infinity", maxHeight: "infinity" }}
+        clipShape={lock === "circular" ? "circle" : { type: "rect", cornerRadius: 12 }}
+      >
+        <AccessoryWidgetBackground />
+        {node}
+      </ZStack>
+    );
+    if (!g) {
+      const none = nfl ? "No NFL games" : "No bowl games";
+      return lock === "inline"
+        ? <Text widgetURL={SITE}>{none}</Text>
+        : platter(<Text font={12} multilineTextAlignment="center" padding={4}>{none}</Text>);
+    }
     const score = pre
       ? g.a.abbr + versus + g.h.abbr
       : g.a.abbr + " " + g.a.score + "  " + g.h.abbr + " " + g.h.score;
@@ -201,19 +218,24 @@ export function draw(ctx, intent, lock) {
         </Text>
       );
     if (lock === "circular")
-      return (
-        <VStack spacing={0} widgetURL={SITE}>
+      return platter(
+        <VStack spacing={0} frame={{ maxWidth: Math.round((ctx.width || 58) * 0.74) }}>
           {label(g.a.abbr + " " + (pre ? "" : g.a.score))}
           {label(g.h.abbr + " " + (pre ? "" : g.h.score))}
           {label(pre ? clock(g.start) : g.clock)}
-        </VStack>
+        </VStack>,
       );
-    return (
-      <VStack alignment="leading" spacing={0} widgetURL={SITE}>
+    return platter(
+      <VStack
+        alignment="leading"
+        spacing={0}
+        padding={{ horizontal: 10 }}
+        frame={{ maxWidth: "infinity", alignment: "leading" }}
+      >
         {label(score)}
         {label(when(g))}
         {label(nfl ? g.down || g.tv || "NFL" : g.bowl)}
-      </VStack>
+      </VStack>,
     );
   }
   const pad =
