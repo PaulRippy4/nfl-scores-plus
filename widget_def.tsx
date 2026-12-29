@@ -46,7 +46,7 @@ const WATCH = {
     true,
   ],
   NETFLIX: ["Netflix", "https://www.netflix.com", true],
-  PEACOCK: ["Peacock", "https://www.peacocktv.com/sports", true],
+  PEACOCK: ["Peacock", "peacock://", true],
   YOUTUBE: ["YouTube", "https://www.youtube.com/@NFL", true],
 };
 const ALIAS = {
